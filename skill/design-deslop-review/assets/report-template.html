@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design review</title>
+<style>
+:root{
+  --bg:#F4F5F7; --dot:#DDE0E5; --ink:#14171C; --muted:#4A5260; --select:#0D99FF;
+  --first:#FF9BB8; --fix:#FFE07A; --detail:#A9D7FF; --keep:#B9E6B1; --note-ink:#2A2320;
+  --sans:"Segoe UI","SF Pro Text",-apple-system,system-ui,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --display:"Segoe UI","SF Pro Display",-apple-system,system-ui,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-snap-type:y proximity}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;font:14px/1.45 var(--sans);color:var(--ink);background:var(--bg) radial-gradient(var(--dot) 1.2px,transparent 1.3px) 0 0/22px 22px}
+h1,h2{font-family:var(--display);margin:0;letter-spacing:-0.01em}
+button{font:inherit;cursor:pointer;color:inherit}
+:focus-visible{outline:2px solid var(--select);outline-offset:2px}
+.canvas{max-width:1040px;margin:0 auto;padding:32px 24px 56px;display:flex;flex-direction:column;gap:40px}
+.board{position:relative;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr);gap:28px;align-items:start;scroll-snap-align:center}
+
+/* Intro */
+.intro{align-items:center}
+.intro .text{min-width:0;background:#fff;border:1px solid #E2E5EA;border-radius:8px;padding:24px 26px;box-shadow:0 1px 2px rgba(20,23,28,.05)}
+.intro .meta{color:var(--muted);margin:0 0 8px;font-size:12.5px}
+.intro h1{font-size:clamp(26px,3.2vw,36px);line-height:1.08;font-weight:800}
+.intro .sum{font-size:16px;line-height:1.55;margin:14px 0 0;max-width:54ch}
+.intro .sum p{margin:0 0 9px}
+.how{font-size:13.5px;color:var(--muted);margin:12px 0 0}
+.legend{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.legend span{padding:4px 8px;font-size:12.5px;font-weight:600;color:var(--note-ink);box-shadow:0 6px 10px -8px rgba(42,35,32,.5)}
+
+/* Frames */
+.frame{position:relative;background:#fff;padding:10px;box-shadow:0 1px 2px rgba(29,33,40,.12);min-width:0}
+.frame .flabel{position:absolute;left:0;top:-20px;font-size:12px;color:var(--muted);white-space:nowrap}
+.frame .shot{position:relative;line-height:0;cursor:zoom-in}
+.frame .shot{display:inline-block;max-width:100%;vertical-align:top}
+.frame img{display:block;max-width:100%;height:auto}
+.frame figcaption{font-size:12.5px;color:var(--ink);line-height:1.45;margin-top:8px}
+.sel{position:absolute;border:2px solid var(--select);pointer-events:none}
+.sel i{position:absolute;width:8px;height:8px;background:#fff;border:2px solid var(--select)}
+.sel i:nth-child(1){left:-5px;top:-5px}.sel i:nth-child(2){right:-5px;top:-5px}.sel i:nth-child(3){left:-5px;bottom:-5px}.sel i:nth-child(4){right:-5px;bottom:-5px}
+
+/* Sticky notes */
+.note{min-height:0;margin-top:20px;padding:16px 16px 14px;color:var(--note-ink);transform:rotate(var(--rot,0deg));box-shadow:0 12px 18px -10px rgba(42,35,32,.45);position:relative;z-index:2}
+.note.High{background:var(--first)} .note.Medium{background:var(--fix)} .note.Low{background:var(--detail)} .note.keep{background:var(--keep)}
+.note .sev{font-size:11.5px;font-weight:700;opacity:.75;margin:0 0 4px}
+.note h2{font-size:16.5px;line-height:1.2;font-weight:750;margin-bottom:8px}
+.note p{margin:0 0 7px;font-size:13px;line-height:1.42}
+.note ul{margin:4px 0 0;padding-left:16px} .note li{margin:4px 0;font-size:13px}
+.note .actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.note button{background:rgba(255,255,255,.7);border:0;border-radius:4px;padding:5px 9px;font-weight:600;font-size:12px}
+.note button:hover{background:#fff}
+.note button.main{background:var(--note-ink);color:#fff}
+.note button.main:hover{background:#000}
+.note button[aria-pressed="true"]{background:var(--note-ink);color:#fff}
+.vote{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px;font-size:13px}
+.reasons{display:none;flex-wrap:wrap;gap:6px;width:100%}
+.reasons.show{display:flex}
+.sent{font-size:12.5px;opacity:.8}
+pre{white-space:pre-wrap;font:11.5px/1.45 var(--mono);background:rgba(255,255,255,.6);padding:10px;margin:10px 0 0;border-radius:4px}
+.intro .note{margin:0}
+svg.wire{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:1}
+
+/* Fix-all */
+.fixall{grid-template-columns:minmax(0,1fr)}
+.fixall .note{max-width:620px;margin:0;background:var(--first)}
+.foot{font-size:11.5px;color:var(--muted);text-align:left}
+
+dialog{border:0;padding:12px;max-width:94vw;background:#fff}
+dialog::backdrop{background:rgba(29,33,40,.7)}
+dialog img{max-width:90vw;max-height:84vh;display:block}
+
+@media (max-width:820px){
+  .canvas{padding:24px 14px 56px;gap:40px}
+  .board{grid-template-columns:1fr;gap:16px}
+  .note,.intro .note{margin:0 0 0 12px}
+  .intro .note{margin:0}
+  svg.wire{display:none}
+}
+.roast{font-size:19px;font-style:italic;margin:6px 0 10px;color:var(--ink);max-width:40ch;overflow-wrap:break-word}
+.foot .ainote{display:block;max-width:560px;margin-bottom:6px;font-style:italic}
+.foot{background:#fff;border:1px solid #E2E5EA;border-radius:8px;padding:14px 18px;max-width:640px;color:var(--muted)}
+.board>figure .flabel{background:var(--bg);padding:0 4px}
+.grade{display:flex;align-items:center;gap:12px;margin:2px 0 12px}
+.checks{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:12.5px;margin:-4px 0 14px;color:var(--muted)}.checks b{color:var(--ink);font-weight:600}.checks .ok{color:#1E7A46}.checks .no{color:var(--muted)}
+.grade .stars{font-size:28px;letter-spacing:2px;color:#E8A317;line-height:1}.grade .stars .off{color:#D5D8DE}
+</style>
+</head>
+<body>
+<main class="canvas" id="canvas"></main>
+<dialog id="lightbox" aria-label="Enlarged screenshot"><img alt=""><form method="dialog"><button style="margin-top:10px;padding:6px 12px">Close</button></form></dialog>
+
+<script type="application/json" id="report-data">/*__REPORT_DATA__*/null</script>
+<script>
+(function(){
+const D = JSON.parse(document.getElementById('report-data').textContent);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const I18N = {
+ en:{gradeWord:{5:'Has its own voice',4:'Mostly yours',3:'Half template',2:'Mostly template',1:'Pure template'},gradeHow:'Stars count AI habits only.',checksTitle:'For 5 stars:',checks:{habits:'Few AI habits',palette:'A palette with a point of view',brand:'A brand you would know anywhere',visuals:'Pictures made for this site',life:'Some life or movement',consistent:'One look, top to bottom'},held:'Held back by big problems',heldHow:'Few AI habits, but 3 or more big problems hold the grade at 3 stars.',starsAlt:'stars out of 5',habit1:'AI habit',habitN:'AI habits',qual1:'quality problem',qualN:'quality problems',High:'Big problem',Medium:'Fix this',Low:'Nitpick',open:', still open',reviewOf:'Design review of',how:'How to use this: copy a prompt, paste it into your AI tool, then look at the result.',big1:'big problem',bigN:'big problems',toFix:'to fix',nit1:'nitpick',nitN:'nitpicks',keep:'Keep these',frame:'Frame',fix:'Fix:',helpful:'Helpful:',copyFix:'Copy the fix prompt',show:'Show prompt',hide:'Hide prompt',right:'Is this right?',yes:'Yes',no:'No',allTitle:'Fix the first ones in one go',allHigh:'One prompt for every “Big problem”, in order.',allNoHigh:'Nothing here blocks use. One prompt for the first three fixes, in order.',copy:'Copy prompt',copied:'Copied',thanks:'Thanks, saved.',close:'Close',sent:'Your Yes and No answers are sent anonymously to improve the review rules: only the rule and your answer, never the page. ',note:"Made by AI, checked against common design standards and the habits AI builders tend to repeat. It is a second pair of eyes, not the final word: you know your users, your brand and your goals. Keep what helps, skip what doesn't.",types:['It is on purpose','It is not there','Wrong priority','The fix is wrong','Other']},
+ pt:{gradeWord:{5:'Tem voz própria',4:'Quase toda sua',3:'Meio template',2:'Quase só template',1:'Puro template'},gradeHow:'As estrelas contam só vícios de IA.',checksTitle:'Para 5 estrelas:',checks:{habits:'Poucos vícios de IA',palette:'Uma paleta com personalidade',brand:'Uma marca que se reconhece em qualquer lugar',visuals:'Imagens feitas para este site',life:'Um pouco de vida ou movimento',consistent:'Um só visual, do início ao fim'},held:'Travado por problemas grandes',heldHow:'Poucos vícios de IA, mas 3 ou mais problemas grandes seguram a nota em 3 estrelas.',starsAlt:'estrelas de 5',habit1:'vício de IA',habitN:'vícios de IA',qual1:'problema de qualidade',qualN:'problemas de qualidade',High:'Problema grande',Medium:'Corrigir',Low:'Detalhe',open:', ainda aberto',reviewOf:'Revisão de design de',how:'Como usar: copie um prompt, cole na sua ferramenta de IA e veja o resultado.',big1:'problema grande',bigN:'problemas grandes',toFix:'para corrigir',nit1:'detalhe',nitN:'detalhes',keep:'Mantenha',frame:'Quadro',fix:'Correção:',helpful:'Ajuda:',copyFix:'Copiar o prompt',show:'Ver prompt',hide:'Esconder prompt',right:'Isto está certo?',yes:'Sim',no:'Não',allTitle:'Corrija os primeiros de uma vez',allHigh:'Um prompt para todos os “Problemas grandes”, em ordem.',allNoHigh:'Nada aqui impede o uso. Um prompt para as três primeiras correções, em ordem.',copy:'Copiar prompt',copied:'Copiado',thanks:'Obrigado, salvo.',close:'Fechar',sent:'Suas respostas Sim e Não são enviadas de forma anônima para melhorar as regras: só a regra e a resposta, nunca a página. ',note:"Feito por IA, com base em padrões comuns de design e nos vícios que as ferramentas de IA costumam repetir. É um segundo olhar, não a palavra final: você conhece seus usuários, sua marca e seus objetivos. Fique com o que ajuda, ignore o que não serve.",types:['É de propósito','Não está lá','Prioridade errada','A correção está errada','Outro']}
+};
+const T = I18N[D.lang] || I18N.en;
+document.documentElement.lang = I18N[D.lang] ? D.lang : 'en';
+document.querySelector('#lightbox button').textContent = T.close;
+const LABEL = {High:T.High, Medium:T.Medium, Low:T.Low};
+const TYPES = ['deliberate','not_there','wrong_severity','bad_fix','other'].map((k,i)=>[k,T.types[i]]);
+const FORM = D.feedback && D.feedback.form_url && D.feedback.entry_id ? D.feedback : null;
+const clean = s => String(s||'').replace(/[|\s]+/g,' ').trim();
+const votes = {};
+const c = {High:0, Medium:0, Low:0}; D.findings.forEach(f => c[f.severity]++);
+const cv = document.getElementById('canvas');
+
+const intro = `<section class="board intro" aria-label="Summary">
+  <div class="text"><p class="meta">${T.reviewOf} ${esc(D.site)}, ${esc(D.date)}</p>
+    ${D.grade?`<div class="grade"><span class="stars" role="img" aria-label="${D.grade.stars} ${T.starsAlt}">${'★'.repeat(D.grade.stars)}<span class="off">${'★'.repeat(5-D.grade.stars)}</span></span><span class="gtext"><b>${D.grade.stars}/5 · ${D.grade.held?T.held:T.gradeWord[D.grade.stars]}</b><br><small>${D.grade.slop} ${D.grade.slop===1?T.habit1:T.habitN} · ${D.grade.quality} ${D.grade.quality===1?T.qual1:T.qualN}. ${D.grade.held?T.heldHow:T.gradeHow}</small></span></div>`:''}${D.grade&&D.grade.checks?`<div class="checks"><b>${T.checksTitle}</b> ${Object.keys(T.checks).map(k=>`<span class="${D.grade.checks[k]?'ok':'no'}">${D.grade.checks[k]?'✓':'○'} ${T.checks[k]}</span>`).join('')}</div>`:''}<h1>${esc(D.headline)}</h1>${D.roast?`<p class="roast">${esc(D.roast)}</p>`:''}<div class="sum">${String(D.summary||'').split(/(?<=[.!?…])\s+(?=[^a-zà-ÿ])/).map(x=>`<p>${esc(x)}</p>`).join('')}</div>
+    <p class="how">${T.how}</p>
+    <div class="legend">${c.High?`<span style="background:var(--first)">${c.High} ${c.High===1?T.big1:T.bigN}</span>`:''}${c.Medium?`<span style="background:var(--fix)">${c.Medium} ${T.toFix}</span>`:''}${c.Low?`<span style="background:var(--detail)">${c.Low} ${c.Low===1?T.nit1:T.nitN}</span>`:''}</div></div>
+  ${(D.works||[]).length ? `<div class="note keep" style="--rot:1.4deg"><h2>${T.keep}</h2><ul>${D.works.map(w=>`<li>${esc(w)}</li>`).join('')}</ul></div>` : ''}
+</section>`;
+
+const boards = D.findings.map((f,k) => `<section class="board" data-n="${f.n}" aria-label="Finding ${f.n}">
+  <figure class="frame" style="margin:0"><span class="flabel">${T.frame} ${f.n}</span>
+    <div class="shot" role="button" tabindex="0" aria-label="Enlarge the screenshot for finding ${f.n}"><img src="${f.image.src}" alt="${esc(f.image.alt || f.title)}">${(f.image.highlights||[]).map(h=>`<div class="sel" style="left:${h[0]}%;top:${h[1]}%;width:${h[2]}%;height:${h[3]}%"><i></i><i></i><i></i><i></i></div>`).join('')}</div>
+    <figcaption>${esc(f.where)}</figcaption></figure>
+  <div class="note ${esc(f.severity)}" style="--rot:${k%2?1.6:-1.8}deg">
+    <p class="sev">${LABEL[f.severity]}${f.status==='open'?T.open:''}</p>
+    <h2>${f.n}. ${esc(f.title)}</h2>
+    <p>${esc(f.why)}</p>
+    <p><b>${T.fix}</b> ${esc(f.fix)}</p>
+    ${f.resource && f.resource.url ? `<p>${T.helpful} <a href="${esc(f.resource.url)}" target="_blank" rel="noopener">${esc(f.resource.name)}</a></p>` : ''}
+    ${f.prompt ? `<div class="actions"><button class="main" data-copy="${f.n}">${T.copyFix}</button><button data-show="${f.n}" aria-expanded="false">${T.show}</button></div><pre hidden id="p${f.n}">${esc(f.prompt)}</pre>` : ''}
+    ${FORM ? `<div class="vote" data-n="${f.n}"><span>${T.right}</span><button class="yes" aria-pressed="false">${T.yes}</button><button class="no" aria-pressed="false">${T.no}</button><span class="sent" aria-live="polite"></span>
+      <div class="reasons">${TYPES.map(([key,l])=>`<button data-type="${key}" aria-pressed="false">${l}</button>`).join('')}</div></div>` : ''}
+  </div>
+  <svg class="wire" aria-hidden="true"></svg>
+</section>`).join('');
+
+const fixall = D.fix_all ? `<section class="board fixall" aria-label="Fix the first ones"><div class="note" style="--rot:-0.8deg">
+  <h2>${T.allTitle}</h2><p>${D.findings.some(f=>f.severity==='High') ? T.allHigh : T.allNoHigh}</p>
+  <pre>${esc(D.fix_all)}</pre><div class="actions"><button data-copy="all">${T.copy}</button></div></div></section>` : '';
+
+const foot = `<p class="foot">${FORM ? T.sent : ''}<span class="ainote">${T.note}</span> design-deslop-review ${esc(D.version||'')}</p>`;
+cv.innerHTML = intro + boards + fixall + foot;
+
+function wires(){
+  document.querySelectorAll('.board[data-n]').forEach(b => {
+    const s = b.querySelector('.sel'), n = b.querySelector('.note'), svg = b.querySelector('svg');
+    if (!s || getComputedStyle(svg).display === 'none') return;
+    const B = b.getBoundingClientRect(), S = s.getBoundingClientRect(), N = n.getBoundingClientRect();
+    const x1 = S.right - B.left, y1 = S.top + S.height/2 - B.top, x2 = N.left + 18 - B.left, y2 = N.top + 14 - B.top;
+    svg.innerHTML = `<path d="M${x1},${y1} C${(x1+x2)/2+30},${y1} ${x2-40},${y2-40} ${x2},${y2}" fill="none" stroke="#0D99FF" stroke-width="2" stroke-dasharray="5 5"/><circle cx="${x1}" cy="${y1}" r="4" fill="#0D99FF"/>`;
+  });
+}
+function sizeImgs(){ document.querySelectorAll('.frame img').forEach(im => { const avail = im.closest('.frame').clientWidth - 28; const byH = 0.48*innerHeight*im.naturalWidth/im.naturalHeight; im.style.width = Math.round(Math.min(avail, im.naturalWidth*2, byH))+'px'; }); }
+window.addEventListener('load', () => { sizeImgs(); wires(); }); window.addEventListener('resize', () => { sizeImgs(); wires(); });
+
+function copy(text, btn){
+  const done = () => { const t = btn.textContent; btn.textContent = T.copied; setTimeout(()=>btn.textContent=t, 1500); };
+  if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, () => fallback(text, done)); else fallback(text, done);
+}
+function fallback(text, done){ const t=document.createElement('textarea'); t.value=text; document.body.appendChild(t); t.select(); try{document.execCommand('copy'); done();}catch(e){} t.remove(); }
+function send(f, box){
+  if (!FORM) return; const v = votes[f.n]; if (!v) return;
+  const head = ['design-deslop-review', D.version||'', D.context.style, D.context.platform, D.context.input].map(clean).join(' | ');
+  const line = [f.rule, f.severity, v.v==='yes'?'agree':'disagree', v.v==='no'?(v.type||''):'', ''].join(' | ');
+  const body = new URLSearchParams(); body.append(FORM.entry_id, head + '\n' + line);
+  try { fetch(FORM.form_url.replace(/\/viewform.*$/, '/formResponse'), {method:'POST', mode:'no-cors', body}).then(()=>{ box.querySelector('.sent').textContent = T.thanks; }).catch(()=>{}); } catch(e) {}
+}
+
+cv.addEventListener('click', e => {
+  const b = e.target.closest('button, .shot'); if (!b) return;
+  if (b.dataset.copy) copy(b.dataset.copy==='all' ? D.fix_all : D.findings.find(f=>String(f.n)===b.dataset.copy).prompt, b);
+  else if (b.dataset.show) { const p = document.getElementById('p'+b.dataset.show); p.hidden = !p.hidden; b.setAttribute('aria-expanded', !p.hidden); b.textContent = p.hidden ? T.show : T.hide; wires(); }
+  else if (b.matches('.vote .yes, .vote .no')) {
+    const box = b.closest('.vote'), f = D.findings.find(x=>String(x.n)===box.dataset.n), yes = b.classList.contains('yes');
+    votes[f.n] = {v: yes?'yes':'no'};
+    box.querySelector('.yes').setAttribute('aria-pressed', yes); box.querySelector('.no').setAttribute('aria-pressed', !yes);
+    box.querySelector('.reasons').classList.toggle('show', !yes); box.querySelector('.sent').textContent = '';
+    if (yes) send(f, box);
+  } else if (b.closest('.reasons')) {
+    const box = b.closest('.vote'), f = D.findings.find(x=>String(x.n)===box.dataset.n);
+    votes[f.n].type = b.dataset.type; b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x===b)); send(f, box);
+  } else if (b.matches('.shot')) openBox(b);
+});
+cv.addEventListener('keydown', e => { if (e.key==='Enter' && e.target.matches('.shot')) openBox(e.target); });
+function openBox(shot){ const d=document.getElementById('lightbox'); d.querySelector('img').src=shot.querySelector('img').src; if(d.showModal) d.showModal(); }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+evals/references-private/
+dist/
+__pycache__/
+*.pyc
+.DS_Store
+
+# Private test data: kept on the maintainer's machine only
+evals/inputs/
+evals/outputs/
+evals/cases.json
+evals/case-names-private.json
