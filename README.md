@@ -39,7 +39,3 @@ Each case has an input (a link or screenshot), the source of the expected answer
 ## Versions
 
 See `CHANGELOG.md`.
-
-## Sources of inspiration
-- [deslopmydesign.com](https://deslopmydesign.com): the idea of a de-slop review.
-- [impeccable.style/slop](https://impeccable.style/slop/): a catalog of AI design habits and the split between AI habits and quality problems. Our rules are written in our own words.
