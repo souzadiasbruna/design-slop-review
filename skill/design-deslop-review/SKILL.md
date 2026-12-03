@@ -5,7 +5,7 @@ description: Review the design of a website, web app or screen for generic, defa
 
 # Design de-slop review
 
-Version: 0.53.0. Write this version in every report and feedback answer.
+Version: 1.0.0. Write this version in every report and feedback answer.
 
 ## Goal
 Find design choices that look generic or default, and explain how to make them deliberate.
