@@ -50,9 +50,10 @@ evals/                    # scoring tools (test cases are kept private)
 
 ## Quality and tests
 
-To check the structure and run the unit tests:
+To check the structure and run the unit tests (needs Python 3.10+ and Pillow):
 
 ```bash
+python3 -m pip install -r requirements.txt
 python3 tools/validate_skill.py
 python3 -m unittest discover -s tests -v
 ```
